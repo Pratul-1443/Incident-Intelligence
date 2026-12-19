@@ -1,0 +1,11 @@
+# Local environments and secrets
+.venv/
+.env
+.streamlit/secrets.toml
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+
+# Local editor and OS files
+.DS_Store

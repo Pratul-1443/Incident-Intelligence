@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support Ticket Assistant</title>
+<style>
+:root{font-family:Inter,system-ui,sans-serif;color:#152238;background:#f3f6fb}*{box-sizing:border-box}body{margin:0}.wrap{max-width:980px;margin:40px auto;padding:0 20px}header{margin-bottom:24px}h1{margin:0 0 8px;font-size:30px}p{color:#596579}.card{background:white;border:1px solid #dce3ed;border-radius:14px;padding:22px;margin:18px 0;box-shadow:0 5px 18px #182b4910}label{display:block;font-weight:650;margin:14px 0 6px}input,textarea{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:11px;font:inherit}textarea{min-height:160px;resize:vertical}button{margin-top:18px;background:#2459d3;color:white;border:0;border-radius:8px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.pill{display:inline-block;background:#eef3ff;border-radius:99px;padding:6px 11px;margin:3px;font-size:14px}.result{white-space:pre-wrap;line-height:1.55}.hidden{display:none}.error{color:#a32424}.notice{border-left:4px solid #d58b00;padding:10px 14px;background:#fff8e8}.small{font-size:13px;color:#69778b}
+</style></head>
+<body><main class="wrap"><header><h1>Support Ticket Assistant</h1><p>Classify a ticket, find relevant guide passages, and prepare a reply for agent review.</p></header>
+<section class="card"><form id="ticket-form"><label for="subject">Subject</label><input id="subject" required maxlength="500" placeholder="Brief issue summary"><label for="body">Customer message</label><textarea id="body" required maxlength="20000" placeholder="Paste the ticket details"></textarea><button id="submit" type="submit">Analyze ticket</button><span id="status" class="small" role="status"></span></form></section>
+<section id="error" class="card error hidden"></section>
+<section id="output" class="hidden">
+<div class="card"><h2>Ticket analysis</h2><div id="predictions" class="grid"></div><h3>Masked ticket text</h3><div id="masked" class="result"></div></div>
+<div class="card"><h2>Knowledge sources</h2><div id="sources" class="result"></div><p id="no-sources" class="hidden">No sources were retrieved.</p></div>
+<div class="card"><h2>Suggested reply</h2><div class="notice">Review and edit this draft before sending. This app does not send replies.</div><p id="draft" class="result"></p><button id="copy" type="button">Copy draft</button></div>
+</section></main>
+<script>
+const form=document.querySelector('#ticket-form'), btn=document.querySelector('#submit'), statusEl=document.querySelector('#status');
+form.addEventListener('submit',async e=>{e.preventDefault();btn.disabled=true;statusEl.textContent='Analyzing…';document.querySelector('#error').classList.add('hidden');document.querySelector('#output').classList.add('hidden');try{const res=await fetch('/tickets/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subject:document.querySelector('#subject').value,body:document.querySelector('#body').value})});const data=await res.json();if(!res.ok)throw new Error(data.detail||`Request failed (${res.status})`);const pred=document.querySelector('#predictions');pred.replaceChildren();for(const [k,v] of Object.entries(data.predictions)){const item=document.createElement('div');item.innerHTML=`<strong>${k}</strong><br><span class="pill"></span>`;item.querySelector('.pill').textContent=v;pred.append(item)}document.querySelector('#masked').textContent=data.masked_ticket;document.querySelector('#sources').textContent=(data.retrieved_sources||[]).join('\n')||'No sources returned';document.querySelector('#draft').textContent=data.suggested_reply;document.querySelector('#output').classList.remove('hidden');statusEl.textContent='Analysis complete. Agent approval required.'}catch(err){const box=document.querySelector('#error');box.textContent=err.message;box.classList.remove('hidden');statusEl.textContent=''}finally{btn.disabled=false}});
+document.querySelector('#copy').addEventListener('click',async()=>{await navigator.clipboard.writeText(document.querySelector('#draft').textContent);document.querySelector('#copy').textContent='Copied'})
+</script></body></html>
